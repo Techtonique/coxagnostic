@@ -55,7 +55,8 @@ class CoxPartialLikelihood:
             self.time_sorted_, self.time_sorted_, side="left"
         )
         self.tie_group_end_ = (
-            np.searchsorted(self.time_sorted_, self.time_sorted_, side="right") - 1
+            np.searchsorted(self.time_sorted_, self.time_sorted_, side="right")
+            - 1
         )
 
     # ------------------------------------------------------------------ #
@@ -89,7 +90,12 @@ class CoxPartialLikelihood:
         shift = risk_scores_sorted.max()
         exp_risk_scores_sorted = np.exp(risk_scores_sorted - shift)
         risk_set_totals = self._sum_over_risk_set(exp_risk_scores_sorted)
-        return risk_scores_sorted, shift, exp_risk_scores_sorted, risk_set_totals
+        return (
+            risk_scores_sorted,
+            shift,
+            exp_risk_scores_sorted,
+            risk_set_totals,
+        )
 
     # ------------------------------------------------------------------ #
     # objective and derivatives
@@ -107,7 +113,9 @@ class CoxPartialLikelihood:
         -------
         log_likelihood : float
         """
-        risk_scores_sorted, shift, _, risk_set_totals = self._prepare(risk_scores)
+        risk_scores_sorted, shift, _, risk_set_totals = self._prepare(
+            risk_scores
+        )
         return float(
             np.sum(
                 self.event_sorted_
@@ -128,12 +136,18 @@ class CoxPartialLikelihood:
         -------
         gradient : ndarray of shape (n_samples,)
         """
-        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(risk_scores)
+        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(
+            risk_scores
+        )
         cumulative_inverse_totals = self._sum_over_past_events(
             self.event_sorted_ / risk_set_totals
         )
-        expected_events_sorted = exp_risk_scores_sorted * cumulative_inverse_totals
-        return self._to_original_order(self.event_sorted_ - expected_events_sorted)
+        expected_events_sorted = (
+            exp_risk_scores_sorted * cumulative_inverse_totals
+        )
+        return self._to_original_order(
+            self.event_sorted_ - expected_events_sorted
+        )
 
     def negative_hessian_diagonal(self, risk_scores):
         """Diagonal of -d^2 ell / d f^2 (non-negative).
@@ -149,7 +163,9 @@ class CoxPartialLikelihood:
         -------
         hessian_diagonal : ndarray of shape (n_samples,)
         """
-        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(risk_scores)
+        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(
+            risk_scores
+        )
         cumulative_inverse_totals = self._sum_over_past_events(
             self.event_sorted_ / risk_set_totals
         )
@@ -176,7 +192,9 @@ class CoxPartialLikelihood:
         -------
         product : ndarray with the same shape as `vectors`
         """
-        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(risk_scores)
+        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(
+            risk_scores
+        )
         vectors = np.asarray(vectors, dtype=float)
         is_one_dimensional = vectors.ndim == 1
         vectors_sorted = (vectors[:, None] if is_one_dimensional else vectors)[
@@ -185,7 +203,9 @@ class CoxPartialLikelihood:
         exp_column = exp_risk_scores_sorted[:, None]
 
         # T_i = sum_{j in R_i} exp(f_j) v_j
-        weighted_risk_set_totals = self._sum_over_risk_set(exp_column * vectors_sorted)
+        weighted_risk_set_totals = self._sum_over_risk_set(
+            exp_column * vectors_sorted
+        )
         cumulative_inverse_totals = self._sum_over_past_events(
             self.event_sorted_ / risk_set_totals
         )[:, None]
@@ -195,7 +215,8 @@ class CoxPartialLikelihood:
             * weighted_risk_set_totals
         )
         product_sorted = exp_column * (
-            vectors_sorted * cumulative_inverse_totals - cumulative_weighted_terms
+            vectors_sorted * cumulative_inverse_totals
+            - cumulative_weighted_terms
         )
         product = self._to_original_order(product_sorted)
         return product[:, 0] if is_one_dimensional else product
@@ -215,7 +236,9 @@ class CoxPartialLikelihood:
         -------
         negative_hessian : ndarray of shape (n_samples, n_samples)
         """
-        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(risk_scores)
+        _, _, exp_risk_scores_sorted, risk_set_totals = self._prepare(
+            risk_scores
+        )
         cumulative_inverse_totals = self._sum_over_past_events(
             self.event_sorted_ / risk_set_totals
         )
@@ -234,4 +257,6 @@ class CoxPartialLikelihood:
         # sorted position of each original subject
         sorted_position_of = np.empty(self.n_samples, dtype=int)
         sorted_position_of[self.sort_index_] = positions
-        return negative_hessian_sorted[np.ix_(sorted_position_of, sorted_position_of)]
+        return negative_hessian_sorted[
+            np.ix_(sorted_position_of, sorted_position_of)
+        ]

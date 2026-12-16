@@ -108,9 +108,9 @@ class CoxRVFLSurvival(CoxSurvivalMixin, BaseEstimator):
         if self.nodes_sim == "sobol":
             with warnings.catch_warnings():  # Sobol prefers powers of 2
                 warnings.simplefilter("ignore")
-                nodes = qmc.Sobol(d=n_columns, scramble=True, seed=self.seed).random(
-                    self.n_hidden_features
-                )
+                nodes = qmc.Sobol(
+                    d=n_columns, scramble=True, seed=self.seed
+                ).random(self.n_hidden_features)
             nodes = 2.0 * nodes - 1.0
         elif self.nodes_sim == "uniform":
             nodes = np.random.default_rng(self.seed).uniform(
@@ -121,10 +121,14 @@ class CoxRVFLSurvival(CoxSurvivalMixin, BaseEstimator):
                 (self.n_hidden_features, n_columns)
             )
         else:
-            raise ValueError("nodes_sim must be 'sobol', 'uniform' or 'gaussian'")
+            raise ValueError(
+                "nodes_sim must be 'sobol', 'uniform' or 'gaussian'"
+            )
         self.hidden_weights_ = nodes[:, :n_features].T
         self.hidden_bias_ = (
-            nodes[:, n_features] if self.bias else np.zeros(self.n_hidden_features)
+            nodes[:, n_features]
+            if self.bias
+            else np.zeros(self.n_hidden_features)
         )
 
     def _create_design_matrix(self, X):
@@ -133,7 +137,9 @@ class CoxRVFLSurvival(CoxSurvivalMixin, BaseEstimator):
         blocks = [X_scaled] if self.direct_link else []
         if self.n_hidden_features > 0:
             activation = ACTIVATIONS[self.activation_name]
-            blocks.append(activation(X_scaled @ self.hidden_weights_ + self.hidden_bias_))
+            blocks.append(
+                activation(X_scaled @ self.hidden_weights_ + self.hidden_bias_)
+            )
         if not blocks:
             raise ValueError("need n_hidden_features > 0 or direct_link=True")
         return np.hstack(blocks)
@@ -155,7 +161,9 @@ class CoxRVFLSurvival(CoxSurvivalMixin, BaseEstimator):
         X = check_array(X)
         time, event = check_survival_target(y)
         if self.activation_name not in ACTIVATIONS:
-            raise ValueError(f"activation_name must be one of {list(ACTIVATIONS)}")
+            raise ValueError(
+                f"activation_name must be one of {list(ACTIVATIONS)}"
+            )
         self.n_features_in_ = X.shape[1]
         self.scaler_ = StandardScaler().fit(X)
         if self.n_hidden_features > 0:
@@ -181,7 +189,9 @@ class CoxRVFLSurvival(CoxSurvivalMixin, BaseEstimator):
             )
             negative_hessian_coefficients = (
                 design_matrix.T
-                @ likelihood.negative_hessian_vector_product(risk_scores, design_matrix)
+                @ likelihood.negative_hessian_vector_product(
+                    risk_scores, design_matrix
+                )
                 + self.lambda_reg * identity
             )
             try:
@@ -190,17 +200,23 @@ class CoxRVFLSurvival(CoxSurvivalMixin, BaseEstimator):
                 )
             except np.linalg.LinAlgError:  # only possible with lambda_reg = 0
                 newton_direction = np.linalg.lstsq(
-                    negative_hessian_coefficients, gradient_coefficients, rcond=None
+                    negative_hessian_coefficients,
+                    gradient_coefficients,
+                    rcond=None,
                 )[0]
 
             # Armijo backtracking line search on the (concave) objective
-            step_size, directional_derivative = 1.0, gradient_coefficients @ newton_direction
+            step_size, directional_derivative = (
+                1.0,
+                gradient_coefficients @ newton_direction,
+            )
             while True:
                 candidate = coefficients + step_size * newton_direction
                 candidate_objective = penalized_log_likelihood(candidate)
                 if (
                     candidate_objective
-                    >= current_objective + 1e-4 * step_size * directional_derivative
+                    >= current_objective
+                    + 1e-4 * step_size * directional_derivative
                     or step_size < 1e-10
                 ):
                     break
@@ -214,7 +230,9 @@ class CoxRVFLSurvival(CoxSurvivalMixin, BaseEstimator):
         self.coef_ = coefficients
         self.n_iter_ = iteration
         self.penalized_log_likelihood_ = current_objective
-        return self._fit_baseline_hazard(time, event, design_matrix @ coefficients)
+        return self._fit_baseline_hazard(
+            time, event, design_matrix @ coefficients
+        )
 
     def predict(self, X):
         """Predicted log relative hazards (higher means higher risk).

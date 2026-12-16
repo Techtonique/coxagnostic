@@ -83,7 +83,9 @@ class CoxGPSurvival(CoxSurvivalMixin, BaseEstimator):
         self.scaler_ = StandardScaler().fit(X)
         self.X_train_scaled_ = self.scaler_.transform(X)
         self.kernel_ = (
-            ConstantKernel(1.0) * RBF(1.0) if self.kernel is None else clone(self.kernel)
+            ConstantKernel(1.0) * RBF(1.0)
+            if self.kernel is None
+            else clone(self.kernel)
         )
         kernel_matrix = self.kernel_(self.X_train_scaled_)
         likelihood = CoxPartialLikelihood(time, event)
@@ -91,7 +93,10 @@ class CoxGPSurvival(CoxSurvivalMixin, BaseEstimator):
         identity = np.eye(n_samples)
 
         def log_posterior(alpha, risk_scores):
-            return likelihood.log_likelihood(risk_scores) - 0.5 * alpha @ risk_scores
+            return (
+                likelihood.log_likelihood(risk_scores)
+                - 0.5 * alpha @ risk_scores
+            )
 
         alpha = np.zeros(n_samples)
         risk_scores = np.zeros(n_samples)
@@ -111,8 +116,13 @@ class CoxGPSurvival(CoxSurvivalMixin, BaseEstimator):
             while True:
                 candidate_alpha = alpha + step_size * alpha_direction
                 candidate_risk_scores = kernel_matrix @ candidate_alpha
-                candidate_objective = log_posterior(candidate_alpha, candidate_risk_scores)
-                if candidate_objective >= current_objective or step_size < 1e-10:
+                candidate_objective = log_posterior(
+                    candidate_alpha, candidate_risk_scores
+                )
+                if (
+                    candidate_objective >= current_objective
+                    or step_size < 1e-10
+                ):
                     break
                 step_size *= 0.5
 
@@ -154,5 +164,9 @@ class CoxGPSurvival(CoxSurvivalMixin, BaseEstimator):
         if not return_std:
             return risk_scores
         prior_variance = self.kernel_.diag(X_scaled)
-        explained_variance = np.sum((cross_kernel @ self.laplace_matrix_) * cross_kernel, axis=1)
-        return risk_scores, np.sqrt(np.maximum(prior_variance - explained_variance, 0.0))
+        explained_variance = np.sum(
+            (cross_kernel @ self.laplace_matrix_) * cross_kernel, axis=1
+        )
+        return risk_scores, np.sqrt(
+            np.maximum(prior_variance - explained_variance, 0.0)
+        )

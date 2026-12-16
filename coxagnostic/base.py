@@ -45,7 +45,9 @@ def check_survival_target(y):
     if y.dtype.names is not None:
         if len(y.dtype.names) != 2:
             raise ValueError("structured y must have exactly two fields")
-        boolean_fields = [name for name in y.dtype.names if y[name].dtype == bool]
+        boolean_fields = [
+            name for name in y.dtype.names if y[name].dtype == bool
+        ]
         event_field = boolean_fields[0] if boolean_fields else y.dtype.names[0]
         time_field = [name for name in y.dtype.names if name != event_field][0]
         time, event = y[time_field], y[event_field]
@@ -98,8 +100,12 @@ def estimate_breslow_baseline(time, event, risk_scores):
     exp_risk_scores_sorted = np.exp(risk_scores[sort_index] - shift)
     reverse_cumulative_sum = np.cumsum(exp_risk_scores_sorted[::-1])[::-1]
 
-    event_times, n_events_at_time = np.unique(time[event == 1], return_counts=True)
-    first_position_at_time = np.searchsorted(time_sorted, event_times, side="left")
+    event_times, n_events_at_time = np.unique(
+        time[event == 1], return_counts=True
+    )
+    first_position_at_time = np.searchsorted(
+        time_sorted, event_times, side="left"
+    )
     risk_set_totals = reverse_cumulative_sum[first_position_at_time]
     cumulative_baseline_hazard = np.cumsum(n_events_at_time / risk_set_totals)
     return event_times, cumulative_baseline_hazard, shift
@@ -167,11 +173,17 @@ class CoxSurvivalMixin:
         -------
         cumulative_hazard : ndarray of shape (n_samples, n_times)
         """
-        times = self.event_times_ if times is None else np.asarray(times, dtype=float)
+        times = (
+            self.event_times_
+            if times is None
+            else np.asarray(times, dtype=float)
+        )
         # right-continuous step function H_0, equal to 0 before the first event
         position = np.searchsorted(self.event_times_, times, side="right") - 1
         baseline_at_times = np.where(
-            position >= 0, self.cumulative_baseline_hazard_[np.maximum(position, 0)], 0.0
+            position >= 0,
+            self.cumulative_baseline_hazard_[np.maximum(position, 0)],
+            0.0,
         )
         relative_hazard = np.exp(self.predict(X) - self.risk_score_shift_)
         return relative_hazard[:, None] * baseline_at_times[None, :]

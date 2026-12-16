@@ -3,7 +3,11 @@
 import numpy as np
 from sklearn.base import BaseEstimator, clone
 from sklearn.tree import DecisionTreeRegressor
-from sklearn.utils.validation import check_array, check_is_fitted, has_fit_parameter
+from sklearn.utils.validation import (
+    check_array,
+    check_is_fitted,
+    has_fit_parameter,
+)
 
 from .base import CoxSurvivalMixin, check_survival_target
 from .likelihood import CoxPartialLikelihood
@@ -119,15 +123,21 @@ class CoxBoostingSurvival(CoxSurvivalMixin, BaseEstimator):
             if self.obj is None
             else self.obj
         )
-        if self.newton_step and not has_fit_parameter(base_regressor, "sample_weight"):
-            raise ValueError("newton_step=True requires obj.fit(..., sample_weight=...)")
+        if self.newton_step and not has_fit_parameter(
+            base_regressor, "sample_weight"
+        ):
+            raise ValueError(
+                "newton_step=True requires obj.fit(..., sample_weight=...)"
+            )
 
         # optional hold-out set for early stopping
         n_samples = X.shape[0]
         use_validation = self.validation_fraction > 0
         if use_validation:
             permutation = random_generator.permutation(n_samples)
-            n_validation = max(2, int(round(self.validation_fraction * n_samples)))
+            n_validation = max(
+                2, int(round(self.validation_fraction * n_samples))
+            )
             validation_index = permutation[:n_validation]
             train_index = permutation[n_validation:]
             X_validation = X[validation_index]
@@ -138,15 +148,23 @@ class CoxBoostingSurvival(CoxSurvivalMixin, BaseEstimator):
         else:
             train_index = np.arange(n_samples)
         X_train = X[train_index]
-        likelihood_train = CoxPartialLikelihood(time[train_index], event[train_index])
+        likelihood_train = CoxPartialLikelihood(
+            time[train_index], event[train_index]
+        )
         n_train = X_train.shape[0]
         n_rows_per_round = max(2, int(round(self.row_sample * n_train)))
 
-        risk_scores_train = np.zeros(n_train)  # f starts at 0 (any constant cancels)
+        risk_scores_train = np.zeros(
+            n_train
+        )  # f starts at 0 (any constant cancels)
         self.estimators_ = []
         self.train_log_likelihood_ = []
         self.validation_log_likelihood_ = []
-        best_validation, best_n_estimators, rounds_without_improvement = -np.inf, 0, 0
+        best_validation, best_n_estimators, rounds_without_improvement = (
+            -np.inf,
+            0,
+            0,
+        )
 
         for iteration in range(self.n_estimators):
             gradient = likelihood_train.gradient(risk_scores_train)
@@ -160,13 +178,17 @@ class CoxBoostingSurvival(CoxSurvivalMixin, BaseEstimator):
                     gradient / np.where(is_informative, hessian_diagonal, 1.0),
                     0.0,
                 )
-                target = np.clip(target, -self.max_newton_target, self.max_newton_target)
+                target = np.clip(
+                    target, -self.max_newton_target, self.max_newton_target
+                )
                 sample_weight = hessian_diagonal
             else:
                 target, sample_weight = gradient, None
 
             row_index = (
-                random_generator.choice(n_train, n_rows_per_round, replace=False)
+                random_generator.choice(
+                    n_train, n_rows_per_round, replace=False
+                )
                 if n_rows_per_round < n_train
                 else np.arange(n_train)
             )
@@ -185,11 +207,13 @@ class CoxBoostingSurvival(CoxSurvivalMixin, BaseEstimator):
                 likelihood_train.log_likelihood(risk_scores_train)
             )
             if self.verbose > 0 and iteration % 10 == 0:
-                print(f"round {iteration}: train log-lik {self.train_log_likelihood_[-1]:.4f}")
+                print(
+                    f"round {iteration}: train log-lik {self.train_log_likelihood_[-1]:.4f}"
+                )
 
             if use_validation:
-                risk_scores_validation += self.learning_rate * regressor.predict(
-                    X_validation
+                risk_scores_validation += (
+                    self.learning_rate * regressor.predict(X_validation)
                 )
                 current_validation = likelihood_validation.log_likelihood(
                     risk_scores_validation
