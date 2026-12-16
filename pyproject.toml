@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coxagnostic"
-version = "0.1.0"
-description = "Model-agnostic Cox proportional hazards models, scikit-learn style"
+version = "0.2.0"
+description = "Cox proportional hazards with any regressor, scikit-learn style"
 readme = "README.md"
 authors = [{ name = "T. Moudiki" }]
 license = { text = "BSD" }
@@ -14,6 +14,7 @@ dependencies = ["numpy>=1.22", "scipy>=1.9", "scikit-learn>=1.2"]
 
 [project.optional-dependencies]
 test = ["pytest", "scikit-survival"]
+rvfl = ["nnetsauce"]
 
 [tool.setuptools.packages.find]
 include = ["coxagnostic*"]
