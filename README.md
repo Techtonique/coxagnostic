@@ -2,7 +2,12 @@
 
 Model-agnostic Cox proportional hazards models, scikit-learn style.
 
-![PyPI](https://img.shields.io/pypi/v/coxagnostic) [![PyPI - License](https://img.shields.io/pypi/l/coxagnostic)](https://github.com/thierrymoudiki/coxagnostic/blob/master/LICENSE) [![Downloads](https://pepy.tech/badge/coxagnostic)](https://pepy.tech/project/coxagnostic) 
+![PyPI](https://img.shields.io/pypi/v/coxagnostic) 
+
+[![PyPI - License](https://img.shields.io/pypi/l/coxagnostic)](https://github.com/thierrymoudiki/coxagnostic/blob/master/LICENSE) 
+
+[![Downloads](https://pepy.tech/badge/coxagnostic)](https://pepy.tech/project/coxagnostic) 
+
 [![Documentation](https://img.shields.io/badge/documentation-is_here-green)](https://techtonique.github.io/coxagnostic/)
 
 
