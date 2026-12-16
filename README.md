@@ -23,8 +23,19 @@ baseline) and `score` (Harrell's C-index), and work with `GridSearchCV`.
 
 ## Install
 
+### After cloning
+
 ```bash
-pip install -e .
+pip install uv
+uv venv venv 
+source venv/bin/activate
+uv pip install -e .
+```
+
+### From GitHub
+
+```bash
+pip install git+https://github.com/Techtonique/coxagnostic.git
 ```
 
 ## Usage
