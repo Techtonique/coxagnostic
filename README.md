@@ -65,6 +65,12 @@ uv pip install -e .
 
 ```bash
 pip install git+https://github.com/Techtonique/coxagnostic.git
+``` 
+
+### From PyPI 
+
+```bash
+pip install coxagnostic
 ```
 
 ## Usage
